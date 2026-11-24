@@ -54,7 +54,7 @@ def load_block(size):
 
 class Player(pygame.sprite.Sprite):
     COLOR = (255, 0, 0)
-    GRAVITY = 1
+    GRAVITY = 2
     SPRITES = load_sprite_sheets("characters", "testguy", 32, 32, True)
     ANIMATION_DELAY = 3
 
@@ -67,6 +67,14 @@ class Player(pygame.sprite.Sprite):
         self.direction = "left"
         self.animation_count = 0
         self.fall_count = 0
+        self.jump_count = 0
+
+    def jump(self):
+        self.y_vel = -self.GRAVITY * 5
+        self.animation_count = 0
+        self.jump_count += 1
+        if self.jump_count == 1:
+            self.fall_count = 0
 
     def move(self, dx, dy):
         self.rect.x += dx
@@ -93,7 +101,14 @@ class Player(pygame.sprite.Sprite):
 
     def update_sprite(self):
         sprite_sheet = "idle"
-        if self.x_vel != 0:
+        if self.y_vel < 0:
+            if self.jump_count == 1:
+                sprite_sheet = "jump"
+            elif self.jump_count == 2:
+                sprite_sheet = "double_jump"
+        elif self.y_vel > self.GRAVITY * 2:
+            sprite_sheet = "fall"
+        elif self.x_vel != 0:
             sprite_sheet = "run"
 
         sprite_sheet_name = sprite_sheet + "_" + self.direction
@@ -110,6 +125,7 @@ class Player(pygame.sprite.Sprite):
     def landed(self):
         self.fall_count = 0
         self.y_vel = 0
+        self.jump_count = 0
 
     def hit_head(self):
         self.y_vel *= -1
@@ -195,6 +211,9 @@ def main(window):
             if event.type == pygame.QUIT:
                 run = False
                 break
+            if event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_UP and player.jump_count < 2:
+                    player.jump()
 
         player.loop(fps)
         handle_move(player, floor)
