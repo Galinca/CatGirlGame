@@ -130,8 +130,8 @@ class Player(pygame.sprite.Sprite):
     def hit_head(self):
         self.y_vel *= -1
 
-    def draw(self, window):
-        window.blit(self.sprite, (self.rect.x, self.rect.y))
+    def draw(self, window, offset_x):
+        window.blit(self.sprite, (self.rect.x - offset_x, self.rect.y))
 
 class Object(pygame.sprite.Sprite):
     def __init__(self, x, y, width, height, name=None):
@@ -142,8 +142,8 @@ class Object(pygame.sprite.Sprite):
         self.height = height
         self.name = name
 
-    def draw(self, window):
-        window.blit(self.image, (self.rect.x, self.rect.y))
+    def draw(self, window, offset_x):
+        window.blit(self.image, (self.rect.x - offset_x, self.rect.y))
 
 class Block(Object):
     def __init__(self, x, y, size):
@@ -158,13 +158,13 @@ def get_background(name):
     pos = [width, height]
     return pos, image
 
-def draw(window, bg_pos, bg_image, player, objects):
+def draw(window, bg_pos, bg_image, player, objects, offset_x):
     window.blit(bg_image, [0, 0])
 
     for obj in objects:
-        obj.draw(window)
+        obj.draw(window, offset_x)
 
-    player.draw(window)
+    player.draw(window, offset_x)
 
     pygame.display.update()
 
@@ -204,6 +204,9 @@ def main(window):
     floor = [Block(i * block_size, screen_height - block_size, block_size)
              for i in range(-screen_width // block_size, (screen_width * 2) // block_size)]
 
+    offset_x = 0
+    scroll_area_width = 300
+
     run = True
     while run:
         clock.tick(fps)
@@ -217,7 +220,10 @@ def main(window):
 
         player.loop(fps)
         handle_move(player, floor)
-        draw(window, bg_pos, bg_image, player, floor)
+        draw(window, bg_pos, bg_image, player, floor, offset_x)
+
+        if (player.rect.right - offset_x >= screen_width - scroll_area_width and player.x_vel > 0) or (player.rect.left - offset_x <= scroll_area_width and player.x_vel < 0):
+            offset_x += player.x_vel
 
     pygame.quit()
     quit()
