@@ -43,7 +43,6 @@ def load_sprite_sheets(dir1, dir2, width, height, direction=False):
 
     return all_sprites
 
-
 def load_block(size):
     path = join("assets", "terrain", "Terrain.png")
     image = pygame.image.load(path).convert_alpha()
@@ -55,10 +54,9 @@ def load_block(size):
 class Player(pygame.sprite.Sprite):
     COLOR = (255, 0, 0)
     GRAVITY = 2
-    SPRITES = load_sprite_sheets("characters", "testguy", 32, 32, True)
     ANIMATION_DELAY = 3
 
-    def __init__(self, x, y, width, height):
+    def __init__(self, x, y, width, height, name):
         super().__init__()
         self.rect = pygame.Rect(x, y, width, height)
         self.x_vel = 0
@@ -68,6 +66,7 @@ class Player(pygame.sprite.Sprite):
         self.animation_count = 0
         self.fall_count = 0
         self.jump_count = 0
+        self.sprites = load_sprite_sheets("characters", name, 32, 32, True)
 
     def jump(self):
         self.y_vel = -self.GRAVITY * 5
@@ -112,7 +111,7 @@ class Player(pygame.sprite.Sprite):
             sprite_sheet = "run"
 
         sprite_sheet_name = sprite_sheet + "_" + self.direction
-        sprites = self.SPRITES[sprite_sheet_name]
+        sprites = self.sprites[sprite_sheet_name]
         sprite_index = (self.animation_count // self.ANIMATION_DELAY) % len(sprites)
         self.sprite = sprites[sprite_index]
         self.animation_count += 1
@@ -158,13 +157,14 @@ def get_background(name):
     pos = [width, height]
     return pos, image
 
-def draw(window, bg_pos, bg_image, player, objects, offset_x):
+def draw(window, bg_pos, bg_image, player1, player2, objects, offset_x):
     window.blit(bg_image, [0, 0])
 
     for obj in objects:
         obj.draw(window, offset_x)
 
-    player.draw(window, offset_x)
+    player1.draw(window, offset_x)
+    player2.draw(window, offset_x)
 
     pygame.display.update()
 
@@ -181,16 +181,22 @@ def handle_vertical_collision(player, objects, dy):
             collided_objects.append(obj)
     return collided_objects
 
-def handle_move(player, objects):
+def handle_move(player1, player2, objects):
     keys = pygame.key.get_pressed()
 
-    player.x_vel = 0
+    player1.x_vel = 0
+    if keys[pygame.K_a]:
+        player1.move_left(player_vel)
+    if keys[pygame.K_d]:
+        player1.move_right(player_vel)
+    player2.x_vel = 0
     if keys[pygame.K_LEFT]:
-        player.move_left(player_vel)
+        player2.move_left(player_vel)
     if keys[pygame.K_RIGHT]:
-        player.move_right(player_vel)
+        player2.move_right(player_vel)
 
-    handle_vertical_collision(player, objects, player.y_vel)
+    handle_vertical_collision(player1, objects, player1.y_vel)
+    handle_vertical_collision(player2, objects, player2.y_vel)
 
 
 
@@ -200,7 +206,8 @@ def main(window):
 
     block_size = 96
 
-    player = Player(100, 100, 50, 50)
+    player1 = Player(100, 100, 50, 50, "girl")
+    player2 = Player(120, 100, 50, 50, "girl")
     floor = [Block(i * block_size, screen_height - block_size, block_size)
              for i in range(-screen_width // block_size, (screen_width * 2) // block_size)]
 
@@ -215,15 +222,18 @@ def main(window):
                 run = False
                 break
             if event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_UP and player.jump_count < 2:
-                    player.jump()
+                if event.key == pygame.K_w and player1.jump_count < 2:
+                    player1.jump()
+                if event.key == pygame.K_UP and player2.jump_count < 2:
+                    player2.jump()
 
-        player.loop(fps)
-        handle_move(player, floor)
-        draw(window, bg_pos, bg_image, player, floor, offset_x)
+        player1.loop(fps)
+        player2.loop(fps)
+        handle_move(player1, player2, floor)
+        draw(window, bg_pos, bg_image, player1, player2, floor, offset_x)
 
-        if (player.rect.right - offset_x >= screen_width - scroll_area_width and player.x_vel > 0) or (player.rect.left - offset_x <= scroll_area_width and player.x_vel < 0):
-            offset_x += player.x_vel
+        if (player1.rect.right - offset_x >= screen_width - scroll_area_width and player1.x_vel > 0) or (player1.rect.left - offset_x <= scroll_area_width and player1.x_vel < 0):
+            offset_x += player1.x_vel
 
     pygame.quit()
     quit()
