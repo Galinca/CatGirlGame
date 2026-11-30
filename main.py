@@ -13,6 +13,15 @@ screen_width = 1000
 screen_height = 700
 fps = 60
 player_vel = 5
+block_size = 96
+
+DoorsCoords = [[700, screen_height-block_size-200]]
+LeversCoords = [[600, screen_height-block_size-64]]
+
+DoorsX = [coords[0] for coords in DoorsCoords]
+DoorsY = [coords[1] for coords in DoorsCoords]
+LeversX = [coords[0] for coords in LeversCoords]
+LeversY = [coords[1] for coords in LeversCoords]
 
 screen = pygame.display.set_mode((screen_width, screen_height))
 
@@ -43,13 +52,22 @@ def load_sprite_sheets(dir1, dir2, width, height, direction=False):
 
     return all_sprites
 
-def load_block(size):
-    path = join("assets", "terrain", "Terrain.png")
+def load_asset(name, x, y, width, height):
+    path = join("assets", "terrain", name)
     image = pygame.image.load(path).convert_alpha()
-    surface = pygame.Surface((size, size), pygame.SRCALPHA, 32)
-    rect = pygame.Rect(96, 0, size, size)
+    surface = pygame.Surface((width, height), pygame.SRCALPHA, 32)
+    rect = pygame.Rect(x, y, width, height)
     surface.blit(image, (0, 0), rect)
     return pygame.transform.scale2x(surface)
+
+def load_block(size):
+    return load_asset("Terrain.png", 96, 0, size, size)
+
+def load_door(length):
+    return load_asset("Door.png", 0, 0, 20, length)
+
+def load_lever():
+    return load_asset("Lever.png", 0, 0, 64, 64)
 
 class Player(pygame.sprite.Sprite):
     COLOR = (255, 0, 0)
@@ -151,17 +169,37 @@ class Block(Object):
         self.image.blit(block, (0, 0))
         self.mask = pygame.mask.from_surface(self.image)
 
+class Door(Object):
+    def __init__(self, x, y, length):
+        super().__init__(x, y, 20, length)
+        door = load_door(length)
+        self.image.blit(door, (0, 0))
+        self.mask = pygame.mask.from_surface(self.image)
+
+class Lever(Object):
+    def __init__(self, x, y, door):
+        super().__init__(x, y, 64, 64)
+        lever = load_lever()
+        self.image.blit(lever, (0,0))
+        self.mask = pygame.mask.from_surface((self.image))
+
 def get_background(name):
     image = pygame.image.load(join("assets", "background", name))
     _, _, width, height = image.get_rect()
     pos = [width, height]
     return pos, image
 
-def draw(window, bg_pos, bg_image, player1, player2, objects, offset_x):
+def draw(window, bg_pos, bg_image, player1, player2, objects, doors, levers, offset_x):
     window.blit(bg_image, [0, 0])
 
     for obj in objects:
         obj.draw(window, offset_x)
+
+    for door in doors:
+        door.draw(window, offset_x)
+
+    for lever in levers:
+        lever.draw(window, offset_x)
 
     player1.draw(window, offset_x)
     player2.draw(window, offset_x)
@@ -181,7 +219,7 @@ def handle_vertical_collision(player, objects, dy):
             collided_objects.append(obj)
     return collided_objects
 
-def handle_move(player1, player2, objects):
+def handle_move(player1, player2, floor, doors):
     keys = pygame.key.get_pressed()
 
     player1.x_vel = 0
@@ -195,8 +233,10 @@ def handle_move(player1, player2, objects):
     if keys[pygame.K_RIGHT]:
         player2.move_right(player_vel)
 
-    handle_vertical_collision(player1, objects, player1.y_vel)
-    handle_vertical_collision(player2, objects, player2.y_vel)
+    handle_vertical_collision(player1, floor, player1.y_vel)
+    handle_vertical_collision(player2, floor, player2.y_vel)
+    handle_vertical_collision(player1, doors, player1.y_vel)
+    handle_vertical_collision(player2, doors, player2.y_vel)
 
 
 
@@ -204,12 +244,12 @@ def main(window):
     clock = pygame.time.Clock()
     bg_pos, bg_image = get_background("BG.png")
 
-    block_size = 96
-
     player1 = Player(100, 100, 50, 50, "girl")
     player2 = Player(120, 100, 50, 50, "сat")
     floor = [Block(i * block_size, screen_height - block_size, block_size)
              for i in range(-screen_width // block_size, (screen_width * 2) // block_size)]
+    doors = [Door(DoorsX[i], DoorsY[i], 200) for i in range(len(DoorsCoords))]
+    levers = [Lever(LeversX[i], LeversY[i], doors[i]) for i in range(len(LeversCoords))]
 
     offset_x = 0
     scroll_area_width = 300
@@ -233,8 +273,8 @@ def main(window):
 
         player1.loop(fps)
         player2.loop(fps)
-        handle_move(player1, player2, floor)
-        draw(window, bg_pos, bg_image, player1, player2, floor, offset_x)
+        handle_move(player1, player2, floor, doors)
+        draw(window, bg_pos, bg_image, player1, player2, floor, doors, levers, offset_x)
 
         if (player1.rect.right - offset_x >= screen_width - scroll_area_width and player1.x_vel > 0) or (player1.rect.left - offset_x <= scroll_area_width and player1.x_vel < 0):
             offset_x += player1.x_vel
