@@ -226,6 +226,10 @@ def main(window):
                     player1.jump()
                 if event.key == pygame.K_UP and player2.jump_count < 2:
                     player2.jump()
+                if event.key == pygame.K_MINUS:
+                    offset_x -= 200
+                if event.key == pygame.K_EQUALS:
+                    offset_x += 200
 
         player1.loop(fps)
         player2.loop(fps)
