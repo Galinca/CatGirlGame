@@ -207,7 +207,7 @@ def main(window):
     block_size = 96
 
     player1 = Player(100, 100, 50, 50, "girl")
-    player2 = Player(120, 100, 50, 50, "girl")
+    player2 = Player(120, 100, 50, 50, "сat")
     floor = [Block(i * block_size, screen_height - block_size, block_size)
              for i in range(-screen_width // block_size, (screen_width * 2) // block_size)]
 
