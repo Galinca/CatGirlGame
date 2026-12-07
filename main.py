@@ -15,9 +15,39 @@ fps = 60
 player_vel = 5
 block_size = 96
 
-DoorsCoords = [[700, screen_height-block_size-200], [900, screen_height-block_size-200]]
-LeversCoords = [[600, screen_height-block_size-64], [800, screen_height-block_size-64]]
-PlatformsCoords = [[0, screen_height-block_size*2], [-block_size, screen_height-block_size*3]]
+DoorsCoords = [[500, screen_height-block_size-200],
+               [1000, screen_height-block_size-64*6.5],
+               [1600, screen_height-block_size-200],
+               [1590+block_size, screen_height-block_size-64*7.5],
+               [2200, screen_height-block_size-64*6.5],
+               [2300, screen_height-block_size-200],
+               [2430, screen_height-block_size-64*6.5],
+               [2545, screen_height-block_size-200],
+               [2660, screen_height-block_size-64*6.5]]
+LeversCoords = [[400, screen_height-block_size-64],
+                [1000, screen_height-block_size-64],
+                [1600, screen_height-block_size*5.1],
+                [1590+block_size, screen_height-block_size-64],
+                [2200, screen_height-block_size-64],
+                [2300, screen_height-block_size-64*4.7],
+                [2430, screen_height-block_size-64],
+                [2545, screen_height-block_size-64*4.7],
+                [2660, screen_height-block_size-64]]
+PlatformsCoords = [[600, screen_height-block_size*2.5],
+                   [700, screen_height-block_size*3.5],
+                   [700+block_size, screen_height-block_size*3.5],
+                   [700+block_size*2, screen_height-block_size*3.5],
+                   [700+block_size*3, screen_height-block_size*3.5],
+                   [1200, screen_height-block_size*2.5],
+                   [1400, screen_height - block_size * 3.5],
+                   [1600, screen_height - block_size * 4.5],
+                   [1800, screen_height - block_size * 3.5],
+                   [2000, screen_height - block_size * 2.5],
+                   [2200, screen_height - block_size * 3.5],
+                   [2200+block_size, screen_height - block_size * 3.5],
+                   [2200+block_size*2, screen_height - block_size * 3.5],
+                   [2200+block_size*3, screen_height - block_size * 3.5],
+                   [2200+block_size*4, screen_height - block_size * 3.5]]
 
 DoorsX = [coords[0] for coords in DoorsCoords]
 DoorsY = [coords[1] for coords in DoorsCoords]
@@ -276,7 +306,7 @@ def main(window):
     player1 = Player(100, 100, 50, 50, "girl")
     player2 = Player(120, 100, 50, 50, "сat")
     floor = [Block(i * block_size, screen_height - block_size, block_size)
-             for i in range(-screen_width // block_size, (screen_width * 2) // block_size)]
+             for i in range(-screen_width // block_size, (screen_width * 4) // block_size)]
     doors = [Door(DoorsX[i], DoorsY[i], 200) for i in range(len(DoorsCoords))]
     levers = [Lever(LeversX[i], LeversY[i], doors[i]) for i in range(len(LeversCoords))]
     platforms = [Block(PlatformsX[i], PlatformsY[i], block_size) for i in range(len(PlatformsCoords))]
