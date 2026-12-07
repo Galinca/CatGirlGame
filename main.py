@@ -15,13 +15,16 @@ fps = 60
 player_vel = 5
 block_size = 96
 
-DoorsCoords = [[700, screen_height-block_size-200]]
-LeversCoords = [[600, screen_height-block_size-64]]
+DoorsCoords = [[700, screen_height-block_size-200], [900, screen_height-block_size-200]]
+LeversCoords = [[600, screen_height-block_size-64], [800, screen_height-block_size-64]]
+PlatformsCoords = [[0, screen_height-block_size*2], [-block_size, screen_height-block_size*3]]
 
 DoorsX = [coords[0] for coords in DoorsCoords]
 DoorsY = [coords[1] for coords in DoorsCoords]
 LeversX = [coords[0] for coords in LeversCoords]
 LeversY = [coords[1] for coords in LeversCoords]
+PlatformsX = [coords[0] for coords in PlatformsCoords]
+PlatformsY = [coords[1] for coords in PlatformsCoords]
 
 screen = pygame.display.set_mode((screen_width, screen_height))
 
@@ -79,12 +82,12 @@ class Player(pygame.sprite.Sprite):
         self.rect = pygame.Rect(x, y, width, height)
         self.x_vel = 0
         self.y_vel = 0
-        self.sprite = None
+        self.mask = None
         self.direction = "left"
         self.animation_count = 0
         self.fall_count = 0
         self.jump_count = 0
-        self.sprites = load_sprite_sheets("characters", name, 32, 32, True)
+        self.SPRITES = load_sprite_sheets("characters", name, 32, 32, True)
 
     def jump(self):
         self.y_vel = -self.GRAVITY * 5
@@ -116,6 +119,11 @@ class Player(pygame.sprite.Sprite):
         self.fall_count += 1
         self.update_sprite()
 
+    def landed(self):
+        self.fall_count = 0
+        self.y_vel = 0
+        self.jump_count = 0
+
     def update_sprite(self):
         sprite_sheet = "idle"
         if self.y_vel < 0:
@@ -129,7 +137,7 @@ class Player(pygame.sprite.Sprite):
             sprite_sheet = "run"
 
         sprite_sheet_name = sprite_sheet + "_" + self.direction
-        sprites = self.sprites[sprite_sheet_name]
+        sprites = self.SPRITES[sprite_sheet_name]
         sprite_index = (self.animation_count // self.ANIMATION_DELAY) % len(sprites)
         self.sprite = sprites[sprite_index]
         self.animation_count += 1
@@ -138,14 +146,6 @@ class Player(pygame.sprite.Sprite):
     def update(self):
         self.rect = self.sprite.get_rect(topleft=(self.rect.x, self.rect.y))
         self.mask = pygame.mask.from_surface(self.sprite)
-
-    def landed(self):
-        self.fall_count = 0
-        self.y_vel = 0
-        self.jump_count = 0
-
-    def hit_head(self):
-        self.y_vel *= -1
 
     def draw(self, window, offset_x):
         window.blit(self.sprite, (self.rect.x - offset_x, self.rect.y))
@@ -181,7 +181,16 @@ class Lever(Object):
         super().__init__(x, y, 64, 64)
         lever = load_lever()
         self.image.blit(lever, (0,0))
-        self.mask = pygame.mask.from_surface((self.image))
+        self.mask = pygame.mask.from_surface(self.image)
+        self.door = door
+        self.pressed = False
+
+    def press(self):
+        if -self.door.height < self.door.rect.y < screen_height:
+            if self.door.rect.y >= (screen_height-block_size)//2:
+                self.door.rect.y += 3
+            else:
+                self.door.rect.y -= 3
 
 def get_background(name):
     image = pygame.image.load(join("assets", "background", name))
@@ -189,22 +198,21 @@ def get_background(name):
     pos = [width, height]
     return pos, image
 
-def draw(window, bg_pos, bg_image, player1, player2, objects, doors, levers, offset_x):
+def draw(window, bg_pos, bg_image, player1, player2, objects, offset_x):
     window.blit(bg_image, [0, 0])
 
     for obj in objects:
         obj.draw(window, offset_x)
 
-    for door in doors:
-        door.draw(window, offset_x)
-
-    for lever in levers:
-        lever.draw(window, offset_x)
-
     player1.draw(window, offset_x)
     player2.draw(window, offset_x)
 
     pygame.display.update()
+
+def handle_press_levers(player, levers):
+    for lever in levers:
+        if pygame.sprite.collide_mask(player, lever):
+            lever.press()
 
 def handle_vertical_collision(player, objects, dy):
     collided_objects = []
@@ -216,28 +224,49 @@ def handle_vertical_collision(player, objects, dy):
             elif dy < 0:
                 player.rect.top = obj.rect.bottom
                 player.y_vel *= -1
+
             collided_objects.append(obj)
+
     return collided_objects
 
-def handle_move(player1, player2, floor, doors):
+def collide(player, objects, dx):
+    player.move(dx, 0)
+    #player.update()
+    collided_object = None
+    for obj in objects:
+        if pygame.sprite.collide_mask(player, obj):
+            collided_object = obj
+            break
+    player.move(-dx, 0)
+    #player.update()
+    return collided_object
+
+def handle_move(player1, player2, objects, levers):
     keys = pygame.key.get_pressed()
 
     player1.x_vel = 0
-    if keys[pygame.K_a]:
-        player1.move_left(player_vel)
-    if keys[pygame.K_d]:
-        player1.move_right(player_vel)
     player2.x_vel = 0
-    if keys[pygame.K_LEFT]:
+
+    collide_left_1 = collide(player1, objects, -player_vel-2)
+    collide_right_1 = collide(player1, objects, player_vel+2)
+    collide_left_2 = collide(player2, objects, -player_vel-2)
+    collide_right_2 = collide(player2, objects, player_vel+2)
+
+    if keys[pygame.K_a] and not collide_left_1:
+        player1.move_left(player_vel)
+    if keys[pygame.K_d] and not collide_right_1:
+        player1.move_right(player_vel)
+
+    if keys[pygame.K_LEFT] and not collide_left_2:
         player2.move_left(player_vel)
-    if keys[pygame.K_RIGHT]:
+    if keys[pygame.K_RIGHT] and not collide_right_2:
         player2.move_right(player_vel)
 
-    handle_vertical_collision(player1, floor, player1.y_vel)
-    handle_vertical_collision(player2, floor, player2.y_vel)
-    handle_vertical_collision(player1, doors, player1.y_vel)
-    handle_vertical_collision(player2, doors, player2.y_vel)
+    handle_vertical_collision(player1, objects, player1.y_vel)
+    handle_vertical_collision(player2, objects, player2.y_vel)
 
+    handle_press_levers(player1, levers)
+    handle_press_levers(player2, levers)
 
 
 def main(window):
@@ -250,6 +279,8 @@ def main(window):
              for i in range(-screen_width // block_size, (screen_width * 2) // block_size)]
     doors = [Door(DoorsX[i], DoorsY[i], 200) for i in range(len(DoorsCoords))]
     levers = [Lever(LeversX[i], LeversY[i], doors[i]) for i in range(len(LeversCoords))]
+    platforms = [Block(PlatformsX[i], PlatformsY[i], block_size) for i in range(len(PlatformsCoords))]
+    objects = [*floor, *doors, *platforms]
 
     offset_x = 0
     scroll_area_width = 300
@@ -270,11 +301,13 @@ def main(window):
                     offset_x -= 200
                 if event.key == pygame.K_EQUALS:
                     offset_x += 200
+                if event.key == pygame.K_l:
+                    levers[0].press()
 
         player1.loop(fps)
         player2.loop(fps)
-        handle_move(player1, player2, floor, doors)
-        draw(window, bg_pos, bg_image, player1, player2, floor, doors, levers, offset_x)
+        handle_move(player1, player2, objects, levers)
+        draw(window, bg_pos, bg_image, player1, player2, [*objects, *levers], offset_x)
 
         if (player1.rect.right - offset_x >= screen_width - scroll_area_width and player1.x_vel > 0) or (player1.rect.left - offset_x <= scroll_area_width and player1.x_vel < 0):
             offset_x += player1.x_vel
