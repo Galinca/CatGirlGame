@@ -23,7 +23,9 @@ DoorsCoords = [[500, screen_height-block_size-200],
                [2300, screen_height-block_size-200],
                [2430, screen_height-block_size-64*6.5],
                [2545, screen_height-block_size-200],
-               [2660, screen_height-block_size-64*6.5]]
+               [2660, screen_height-block_size-64*6.5],
+               [2980+block_size*4, screen_height-block_size-64*7.5],
+               [3000+block_size*4, screen_height-block_size-200]]
 LeversCoords = [[400, screen_height-block_size-64],
                 [1000, screen_height-block_size-64],
                 [1600, screen_height-block_size*5.1],
@@ -32,7 +34,9 @@ LeversCoords = [[400, screen_height-block_size-64],
                 [2300, screen_height-block_size-64*4.7],
                 [2430, screen_height-block_size-64],
                 [2545, screen_height-block_size-64*4.7],
-                [2660, screen_height-block_size-64]]
+                [2660, screen_height-block_size-64],
+                [2950+block_size*4, screen_height-block_size-64],
+                [3000+block_size*4, screen_height-block_size-64*4.7]]
 PlatformsCoords = [[600, screen_height-block_size*2.5],
                    [700, screen_height-block_size*3.5],
                    [700+block_size, screen_height-block_size*3.5],
@@ -47,7 +51,14 @@ PlatformsCoords = [[600, screen_height-block_size*2.5],
                    [2200+block_size, screen_height - block_size * 3.5],
                    [2200+block_size*2, screen_height - block_size * 3.5],
                    [2200+block_size*3, screen_height - block_size * 3.5],
-                   [2200+block_size*4, screen_height - block_size * 3.5]]
+                   [2200+block_size*4, screen_height - block_size * 3.5],
+                   [2800, screen_height-block_size*2.5],
+                   [3000, screen_height-block_size*3.5],
+                   [3000+block_size, screen_height-block_size*4.5],
+                   [3000+block_size, screen_height-block_size*4.5],
+                   [3000+block_size*2, screen_height-block_size*4.5],
+                   [3000+block_size*3, screen_height-block_size*4.5],
+                   [3000+block_size*4, screen_height-block_size*3.5]]
 
 DoorsX = [coords[0] for coords in DoorsCoords]
 DoorsY = [coords[1] for coords in DoorsCoords]
